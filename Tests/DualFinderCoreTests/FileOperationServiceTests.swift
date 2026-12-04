@@ -10,12 +10,16 @@ struct FileOperationServiceTests {
     @Test("throttles copy progress logs by elapsed time")
     func throttlesCopyProgressLogs() {
         var throttle = CopyProgressLogThrottle(interval: 10)
-        let start = Date(timeIntervalSince1970: 100)
+        let start = Date()
 
-        #expect(!throttle.shouldLog(at: start.addingTimeInterval(9)))
-        #expect(throttle.shouldLog(at: start.addingTimeInterval(10)))
-        #expect(!throttle.shouldLog(at: start.addingTimeInterval(19)))
-        #expect(throttle.shouldLog(at: start.addingTimeInterval(20)))
+        let results = [
+            throttle.shouldLog(at: start.addingTimeInterval(9)),
+            throttle.shouldLog(at: start.addingTimeInterval(10)),
+            throttle.shouldLog(at: start.addingTimeInterval(19)),
+            throttle.shouldLog(at: start.addingTimeInterval(20))
+        ]
+
+        #expect(results == [false, true, false, true])
     }
 
     @Test("copies files into destination directory")
@@ -31,6 +35,26 @@ struct FileOperationServiceTests {
 
         #expect(FileManager.default.fileExists(atPath: destination.appendingPathComponent("source.txt").path))
         #expect(logger.messages.contains { $0.contains("copy.completed") })
+    }
+
+    @Test("logs conflict prompts and the selected resolution")
+    func logsConflictResolution() throws {
+        let root = try TemporaryDirectory()
+        let source = root.url.appendingPathComponent("source.txt")
+        let destination = root.url.appendingPathComponent("destination", isDirectory: true)
+        try "new".write(to: source, atomically: true, encoding: .utf8)
+        try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
+        try "existing".write(to: destination.appendingPathComponent("source.txt"), atomically: true, encoding: .utf8)
+        let logger = CapturingLogger()
+
+        try FileOperationService(logger: logger).copy(
+            [source],
+            to: destination,
+            conflictResolver: { _ in .skip }
+        )
+
+        #expect(logger.messages.contains { $0.contains("conflict.requested") })
+        #expect(logger.messages.contains { $0.contains("conflict.resolved") && $0.contains("skip") })
     }
 
     @Test("publishes byte progress before a large file finishes copying")

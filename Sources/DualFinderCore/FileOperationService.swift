@@ -679,7 +679,7 @@ public struct FileOperationService: @unchecked Sendable {
         let conflict = FileOperationConflict(source: source, destination: requestedDestination)
 
         guard source.standardizedFileURL != requestedDestination.standardizedFileURL else {
-            let resolution = Self.resolvedStrategy(
+            let resolution = resolveConflictStrategy(
                 for: conflict,
                 options: options,
                 conflictResolver: conflictResolver
@@ -715,7 +715,7 @@ public struct FileOperationService: @unchecked Sendable {
             return nil
         }
 
-        let resolution = Self.resolvedStrategy(
+        let resolution = resolveConflictStrategy(
             for: conflict,
             options: options,
             conflictResolver: conflictResolver
@@ -737,6 +737,28 @@ public struct FileOperationService: @unchecked Sendable {
         case .largerWins:
             preconditionFailure("largerWins should be resolved to a concrete strategy before this switch")
         }
+    }
+
+    private func resolveConflictStrategy(
+        for conflict: FileOperationConflict,
+        options: FileOperationOptions,
+        conflictResolver: ((FileOperationConflict) -> FileOperationConflictResolution)?
+    ) -> FileOperationConflictResolution {
+        logger?.info("file-operation", "conflict.requested", metadata: [
+            "source": conflict.source.path,
+            "destination": conflict.destination.path
+        ])
+        let resolution = Self.resolvedStrategy(
+            for: conflict,
+            options: options,
+            conflictResolver: conflictResolver
+        )
+        logger?.info("file-operation", "conflict.resolved", metadata: [
+            "source": conflict.source.path,
+            "destination": conflict.destination.path,
+            "resolution": resolution.rawValue
+        ])
+        return resolution
     }
 
     private static func resolvedStrategy(
