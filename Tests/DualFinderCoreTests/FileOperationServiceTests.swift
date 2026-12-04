@@ -7,6 +7,17 @@ import Darwin
 
 @Suite("FileOperationService")
 struct FileOperationServiceTests {
+    @Test("throttles copy progress logs by elapsed time")
+    func throttlesCopyProgressLogs() {
+        var throttle = CopyProgressLogThrottle(interval: 10)
+        let start = Date(timeIntervalSince1970: 100)
+
+        #expect(!throttle.shouldLog(at: start.addingTimeInterval(9)))
+        #expect(throttle.shouldLog(at: start.addingTimeInterval(10)))
+        #expect(!throttle.shouldLog(at: start.addingTimeInterval(19)))
+        #expect(throttle.shouldLog(at: start.addingTimeInterval(20)))
+    }
+
     @Test("copies files into destination directory")
     func copiesFiles() throws {
         let root = try TemporaryDirectory()

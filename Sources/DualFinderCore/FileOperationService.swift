@@ -3,6 +3,21 @@ import Foundation
 import Darwin
 #endif
 
+struct CopyProgressLogThrottle {
+    private let interval: TimeInterval
+    private var lastLogAt = Date()
+
+    init(interval: TimeInterval) {
+        self.interval = interval
+    }
+
+    mutating func shouldLog(at date: Date) -> Bool {
+        guard date.timeIntervalSince(lastLogAt) >= interval else { return false }
+        lastLogAt = date
+        return true
+    }
+}
+
 public enum FileOperationError: LocalizedError, Equatable {
     case trashUnsupported
     case emptyName
@@ -1014,6 +1029,7 @@ public struct FileOperationService: @unchecked Sendable {
         private var skippedUpdatesSincePublish = 0
         private var lastPublishedBytes: Int64 = 0
         private var lastPublishedAt = Date()
+        private var progressLogThrottle = CopyProgressLogThrottle(interval: 10)
 
         private let rootCompletedItems: Int
         private let rootTotalItems: Int
@@ -1117,6 +1133,14 @@ public struct FileOperationService: @unchecked Sendable {
         func advance(bytes: Int64, currentItem: URL?) {
             completedBytes += bytes
             let now = Date()
+            if progressLogThrottle.shouldLog(at: now) {
+                logger?.info("file-operation", "copy.progress", metadata: [
+                    "completedBytes": "\(completedBytes)",
+                    "totalBytes": "\(totalBytes)",
+                    "elapsedMs": "\(Int(now.timeIntervalSince(operationStart) * 1000))",
+                    "currentItem": currentItem?.lastPathComponent ?? ""
+                ])
+            }
             let byteDelta = completedBytes - lastPublishedBytes
             if byteDelta >= 1024 * 1024 || now.timeIntervalSince(lastPublishedAt) >= 0.5 {
                 lastPublishedBytes = completedBytes
