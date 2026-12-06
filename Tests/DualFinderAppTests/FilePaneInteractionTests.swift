@@ -95,6 +95,20 @@ struct FilePaneInteractionTests {
         #expect(model.pane(for: .left).selectedItemURLs == [created])
         #expect(model.inlineRenameRequest?.side == .left)
         #expect(model.inlineRenameRequest?.url == created)
+        #expect(model.inlineRenameRequest?.isNewlyCreated == true)
+    }
+
+    @MainActor
+    @Test("ordinary rename requests do not trigger the newly-created item reveal")
+    func ordinaryRenameRequestDoesNotMarkItemAsNew() throws {
+        let root = try AppTestTemporaryDirectory()
+        let model = makeLocalModel(initialURL: root.url)
+        let file = root.url.appendingPathComponent("existing.txt")
+        try Data().write(to: file)
+
+        model.requestInlineRename(for: file, on: .left)
+
+        #expect(model.inlineRenameRequest?.isNewlyCreated == false)
     }
 
     @MainActor

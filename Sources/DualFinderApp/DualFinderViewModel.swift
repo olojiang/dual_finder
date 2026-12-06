@@ -662,9 +662,9 @@ final class DualFinderViewModel: ObservableObject {
         requestInlineRename(for: url, on: side)
     }
 
-    func requestInlineRename(for url: URL, on side: PaneSide) {
+    func requestInlineRename(for url: URL, on side: PaneSide, isNewlyCreated: Bool = false) {
         activatePane(side)
-        inlineRenameRequest = InlineRenameRequest(side: side, url: url)
+        inlineRenameRequest = InlineRenameRequest(side: side, url: url, isNewlyCreated: isNewlyCreated)
     }
 
     func createFolderAndRequestRename(in side: PaneSide) {
@@ -674,7 +674,7 @@ final class DualFinderViewModel: ObservableObject {
         ) else { return }
 
         if let created = createFolder(in: side) {
-            requestInlineRename(for: created, on: side)
+            requestInlineRename(for: created, on: side, isNewlyCreated: true)
         }
     }
 

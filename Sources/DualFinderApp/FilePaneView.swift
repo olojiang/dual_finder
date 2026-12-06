@@ -92,7 +92,7 @@ struct FilePaneView: View {
         .onChange(of: model.inlineRenameRequest) { _, request in
             guard let request, request.side == side else { return }
             model.inlineRenameRequest = nil
-            beginRenaming(request.url)
+            beginRenaming(request.url, isNewlyCreated: request.isNewlyCreated)
         }
         .onChange(of: model.similarFileDeletionMarkRequest) { _, request in
             guard let request, request.side == side else { return }

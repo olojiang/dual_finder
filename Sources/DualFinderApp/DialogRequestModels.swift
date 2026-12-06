@@ -89,6 +89,13 @@ struct InlineRenameRequest: Equatable {
     let id = UUID()
     let side: PaneSide
     let url: URL
+    let isNewlyCreated: Bool
+
+    init(side: PaneSide, url: URL, isNewlyCreated: Bool = false) {
+        self.side = side
+        self.url = url
+        self.isNewlyCreated = isNewlyCreated
+    }
 }
 
 struct ShortcutHelpRequest: Identifiable, Equatable {
